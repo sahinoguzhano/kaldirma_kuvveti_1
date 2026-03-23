@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<title>Kaldırma Kuvveti Simülasyonu 1 – Kandilli Kız Lisesi</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;min-height:100%;background:#000;overflow-x:hidden;}
+body{
+  font-family:'Orbitron','Share Tech Mono',monospace;
+  color:#fff;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:8px 6px 16px;
+  background:radial-gradient(ellipse at 50% 0%, #001122 0%, #000000 70%);
+}
+
+/* ─── HEADER ─── */
+header{width:100%;max-width:820px;text-align:center;padding:10px 4px 6px;}
+.school{
+  font-size:clamp(10px,2.8vw,18px);
+  font-weight:900;
+  letter-spacing:.12em;
+  color:#00FFFF;
+  text-shadow:0 0 8px #00FFFF,0 0 20px #00CCFF,0 0 40px #0066FF;
+  text-transform:uppercase;
+}
+.simtitle{
+  font-size:clamp(9px,2.2vw,14px);
+  color:#FF00FF;
+  text-shadow:0 0 8px #FF00FF,0 0 18px #CC00CC;
+  letter-spacing:.18em;
+  margin-top:5px;
+  text-transform:uppercase;
+}
+.divider{
+  width:90%;max-width:700px;height:1px;
+  background:linear-gradient(90deg,transparent,#00FFFF 30%,#FF00FF 70%,transparent);
+  margin:8px auto;
+  box-shadow:0 0 8px #00FFFF55;
+}
+
+/* ─── CANVAS ─── */
+.canvas-wrap{width:100%;max-width:820px;position:relative;}
+canvas{width:100%;height:auto;display:block;touch-action:none;}
+
+/* ─── CONTROLS ─── */
+.controls{width:100%;max-width:820px;margin-top:8px;display:flex;flex-direction:column;gap:8px;}
+.btn-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+
+.obj-btn{
+  background:#000;border:2px solid;border-radius:8px;
+  padding:9px 16px;
+  font-family:'Orbitron',monospace;
+  font-size:clamp(9px,2.4vw,13px);
+  cursor:pointer;
+  transition:all .25s;
+  min-width:110px;text-align:center;
+  letter-spacing:.04em;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+  line-height:1.4;
+}
+.obj-btn small{font-size:.8em;opacity:.6;display:block;font-family:'Share Tech Mono',monospace;}
+
+#btn-tahta{border-color:#FF8833;color:#FF8833;}
+#btn-tahta:hover,#btn-tahta.active{background:#FF883320;box-shadow:0 0 14px #FF8833,0 0 28px #FF883355;}
+#btn-jole{border-color:#00FF88;color:#00FF88;}
+#btn-jole:hover,#btn-jole.active{background:#00FF8820;box-shadow:0 0 14px #00FF88,0 0 28px #00FF8855;}
+#btn-demir{border-color:#CC88FF;color:#CC88FF;}
+#btn-demir:hover,#btn-demir.active{background:#CC88FF20;box-shadow:0 0 14px #CC88FF,0 0 28px #CC88FF55;}
+
+#btn-reset{
+  border-color:#FF4444;color:#FF4444;
+  font-size:clamp(9px,2vw,12px);
+  padding:8px 16px;min-width:90px;
+  border-radius:8px;border:2px solid;
+  background:#000;cursor:pointer;
+  font-family:'Orbitron',monospace;
+  -webkit-tap-highlight-color:transparent;
+  transition:all .25s;
+}
+#btn-reset:hover{background:#FF444420;box-shadow:0 0 12px #FF4444;}
+
+/* ─── INFO CARDS ─── */
+.info-row{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;}
+.card{
+  background:#000D1A;border:1px solid #003355;border-radius:6px;
+  padding:7px 12px;font-family:'Share Tech Mono',monospace;
+  font-size:clamp(8px,1.9vw,11px);min-width:140px;text-align:center;
+}
+.card .lbl{color:#336688;margin-bottom:2px;font-size:.9em;}
+.card .val{color:#00FFCC;font-size:1.3em;font-weight:bold;text-shadow:0 0 8px #00FFCC;}
+
+.desc{
+  background:#000A00;border:1px solid #004422;border-radius:6px;
+  padding:7px 16px;font-family:'Share Tech Mono',monospace;
+  font-size:clamp(8px,2vw,12px);color:#FFFF00;
+  text-align:center;letter-spacing:.04em;
+  text-shadow:0 0 8px #FFFF0088;
+  min-height:30px;display:flex;align-items:center;justify-content:center;
+}
+
+footer{margin-top:14px;font-size:9px;color:#223333;font-family:'Share Tech Mono',monospace;padding-bottom:8px;text-align:center;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="school">⚗ Kandilli Kız Lisesi Fizik Zümresi · 2026 ⚗</div>
+  <div class="simtitle">▶ Kaldırma Kuvveti Simülasyonu 1 ◀</div>
+</header>
+<div class="divider"></div>
+
+<div class="canvas-wrap">
+  <canvas id="sim" width="800" height="560"></canvas>
+</div>
+
+<div class="controls">
+  <div class="btn-row">
+    <button class="obj-btn" id="btn-tahta" onclick="selectObj('tahta')">
+      🪵 TAHTA<small>ρ = 500 kg/m³ · W = 10 N</small>
+    </button>
+    <button class="obj-btn" id="btn-jole" onclick="selectObj('jole')">
+      🟢 JÖLE<small>ρ = 1000 kg/m³ · W = 10 N</small>
+    </button>
+    <button class="obj-btn" id="btn-demir" onclick="selectObj('demir')">
+      ⚙️ DEMİR<small>ρ = 5000 kg/m³ · W = 10 N</small>
+    </button>
+    <button id="btn-reset" onclick="resetAll()">↺ SIFIRLA</button>
+  </div>
+
+  <div class="info-row" id="info-row">
+    <div class="card"><div class="lbl">Ağırlık (W)</div><div class="val" id="v-w">— N</div></div>
+    <div class="card"><div class="lbl">Kaldırma Kuvveti (Fₖ)</div><div class="val" id="v-fk">— N</div></div>
+    <div class="card"><div class="lbl">Terazi 1 — Büyük Kap</div><div class="val" id="v-s1">0.00 N</div></div>
+    <div class="card"><div class="lbl">Terazi 2 — Taşma Kabı</div><div class="val" id="v-s2">0.00 N</div></div>
+  </div>
+
+  <div class="desc" id="desc-box">⬅ Cisim seçin ve suya atın ➡</div>
+</div>
+
+<footer>Kandilli Kız Lisesi Fizik Zümresi © 2026 | Kaldırma Kuvveti Simülasyonu v1.0 | Tüm hakları saklıdır.</footer>
+
+<script>
+/* ============================================================
+   PHYSICS DATA
+   ============================================================ */
+const OBJECTS = {
+  tahta: {
+    name:'Tahta', emoji:'🪵',
+    weight:10, density:500, volume:2000,   // cm³
+    behavior:'float',                       // floats at surface
+    Fk:10,                                  // N  (= W since floating)
+    displaces:1000,                         // cm³ overflows
+    scale1:0, scale2:10,
+    color:'#CC7733', glow:'#FF8833',
+    subRatio:0.5,                           // fraction below water
+    desc:'⬆ ρ < ρ_su → 🌊 YÜZER  |  Fₖ = W = 10 N  →  cisim suda dengede'
+  },
+  jole: {
+    name:'Jöle', emoji:'🟢',
+    weight:10, density:1000, volume:1000,
+    behavior:'neutral',
+    Fk:10,
+    displaces:1000,
+    scale1:0, scale2:10,
+    color:'#005533', glow:'#00FF88',
+    subRatio:1.0,
+    desc:'↕ ρ = ρ_su → ⚖️ ASKIDA KALIR  |  Fₖ = W = 10 N  →  net kuvvet sıfır'
+  },
+  demir: {
+    name:'Demir', emoji:'⚙️',
+    weight:10, density:5000, volume:200,
+    behavior:'sink',
+    Fk:2,                                   // 1000×10×0.0002 = 2 N
+    displaces:200,
+    scale1:8, scale2:2,
+    color:'#445566', glow:'#BB99FF',
+    subRatio:1.0,
+    desc:'⬇ ρ > ρ_su → 🔩 BATAR  |  Fₖ = 2 N < W = 10 N  →  cisim dibe çöker'
+  }
+};
+
+/* ============================================================
+   LAYOUT (logical 800×560)
+   ============================================================ */
+const W=800, H=560;
+
+// Large beaker inner area
+const LB={
+  l:130, r:295,                   // left / right inner walls
+  top:65, bot:380,                // top / bottom
+  ovY:160,                        // overflow spout Y (water filled to here)
+  spoutR:350,                     // spout right end X
+  get w(){ return this.r-this.l; },
+  get cx(){ return (this.l+this.r)/2; }
+};
+
+// Small overflow beaker inner area
+const SB={
+  l:490, r:620,
+  top:200, bot:380,
+  get w(){ return this.r-this.l; },
+  get cx(){ return (this.l+this.r)/2; }
+};
+
+// Scale platform tops (= beaker bottoms + 0)
+const SC1={ cx:LB.cx, platY:LB.bot, platW:190, bodyH:75 };
+const SC2={ cx:SB.cx, platY:SB.bot, platW:150, bodyH:65 };
+
+/* Object draw sizes */
+const OBJ_SIZE={
+  tahta:{ w:110, h:38 },
+  jole:{ w:64,  h:64 },
+  demir:{ w:52,  h:52 }
+};
+
+/* ============================================================
+   SIMULATION STATE
+   ============================================================ */
+let st={
+  cur:null,       // current object key
+  next:null,      // queued object after removing
+  phase:'idle',   // idle | entering | steady | removing
+  enterT:0,       // 0→1 enter progress
+  exitT:0,        // 0→1 exit progress
+  ofT:0,          // 0→1 overflow fill in small beaker
+  waveT:0,        // continuous wave
+  objY:0,         // canvas Y of object top
+  scale1:0,       // animated scale1 reading
+  scale2:0,       // animated scale2 reading
+  removingKey:null // key of object being removed
+};
+
+/* ── Target Y (top of object) when settled ── */
+function targetY(key){
+  const s=OBJ_SIZE[key], obj=OBJECTS[key];
+  const waterTop=LB.ovY;
+  const waterBot=LB.bot-8;
+  if(obj.behavior==='float'){
+    // half above water, half below → top of object = waterTop - h*(1-subRatio)
+    return waterTop - s.h*(1-obj.subRatio);
+  } else if(obj.behavior==='neutral'){
+    const mid=(waterTop+waterBot)/2;
+    return mid - s.h/2;
+  } else {
+    return waterBot - s.h;   // resting on bottom
+  }
+}
+
+/* ── Start Y (above beaker, falling in) ── */
+function startY(){ return LB.top - 100; }
+
+/* ============================================================
+   OBJECT SELECTION
+   ============================================================ */
+function selectObj(key){
+  if(st.phase==='entering') return;           // busy dropping
+  if(st.cur===key && st.phase==='steady'){    // same → remove
+    beginRemove(null);
+    return;
+  }
+  if(st.phase==='steady' && st.cur && st.cur!==key){
+    beginRemove(key);
+    return;
+  }
+  if(st.phase==='idle'){
+    beginEnter(key);
+  }
+}
+
+function beginEnter(key){
+  st.cur=key; st.phase='entering';
+  st.enterT=0; st.ofT=0;
+  st.objY=startY();
+  st.scale1=0; st.scale2=0;
+  refreshUI();
+}
+
+function beginRemove(nextKey){
+  st.next=nextKey;
+  st.removingKey=st.cur;
+  st.phase='removing';
+  st.exitT=0;
+}
+
+function resetAll(){
+  st={cur:null,next:null,phase:'idle',enterT:0,exitT:0,ofT:0,
+      waveT:st.waveT,objY:0,scale1:0,scale2:0,removingKey:null};
+  refreshUI();
+  ['tahta','jole','demir'].forEach(k=>document.getElementById('btn-'+k).classList.remove('active'));
+}
+
+function refreshUI(){
+  if(!st.cur||st.phase==='idle'){
+    setUI('—','—','0.00','0.00','⬅ Cisim seçin ve suya atın ➡');
+  } else {
+    const o=OBJECTS[st.cur];
+    if(st.phase==='steady'){
+      setUI(o.weight+' N',o.Fk+' N',st.scale1.toFixed(2),st.scale2.toFixed(2),o.desc);
+    } else {
+      setUI('—','—',st.scale1.toFixed(2),st.scale2.toFixed(2),'🌊 Cisim suya giriyor...');
+    }
+  }
+  ['tahta','jole','demir'].forEach(k=>{
+    document.getElementById('btn-'+k).classList.toggle('active',k===st.cur&&st.phase!=='removing');
+  });
+}
+
+function setUI(w,fk,s1,s2,desc){
+  document.getElementById('v-w').textContent=w;
+  document.getElementById('v-fk').textContent=fk;
+  document.getElementById('v-s1').textContent=s1+' N';
+  document.getElementById('v-s2').textContent=s2+' N';
+  document.getElementById('desc-box').textContent=desc;
+}
+
+/* ============================================================
+   ANIMATION LOOP
+   ============================================================ */
+let lastT=0;
+function loop(ts){
+  const dt=Math.min((ts-lastT)/1000,.05);
+  lastT=ts;
+  st.waveT+=dt*1.8;
+
+  if(st.phase==='entering'){
+    st.enterT=Math.min(st.enterT+dt*0.65,1);
+    // Object Y: eased fall from startY to targetY
+    const ty=targetY(st.cur), sy=startY();
+    st.objY=sy+(ty-sy)*easeInOut(Math.min(st.enterT/0.7,1));
+    // Overflow starts at enterT=0.45
+    if(st.enterT>0.45){
+      st.ofT=Math.min((st.enterT-0.45)/0.55,1);
+    }
+    // Scale animates in last phase
+    if(st.enterT>0.5){
+      const sp=(st.enterT-0.5)/0.5;
+      const o=OBJECTS[st.cur];
+      st.scale1=o.scale1*easeInOut(sp);
+      st.scale2=o.scale2*easeInOut(sp);
+    }
+    if(st.enterT>=1){
+      st.phase='steady';
+      refreshUI();
+    } else { refreshUI(); }
+
+  } else if(st.phase==='steady'){
+    // gentle oscillation for neutral object
+  } else if(st.phase==='removing'){
+    st.exitT=Math.min(st.exitT+dt*0.65,1);
+    // Object Y: rises back
+    const ty=targetY(st.removingKey), sy=startY();
+    st.objY=ty+(sy-ty)*easeInOut(st.exitT);
+    // Scale fades
+    st.scale1*=Math.max(0,1-dt*4);
+    st.scale2*=Math.max(0,1-dt*4);
+    if(st.scale1<0.01)st.scale1=0;
+    if(st.scale2<0.01)st.scale2=0;
+    // Overflow drains
+    st.ofT=Math.max(0,st.ofT-dt*0.8);
+    refreshUI();
+    if(st.exitT>=1){
+      const nxt=st.next;
+      st.cur=null; st.removingKey=null; st.next=null;
+      st.phase='idle'; st.ofT=0; st.scale1=0; st.scale2=0;
+      document.getElementById('btn-'+(nxt||'tahta')).classList.remove('active');
+      refreshUI();
+      if(nxt) setTimeout(()=>beginEnter(nxt),280);
+    }
+  }
+
+  draw();
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================
+   EASING
+   ============================================================ */
+function easeInOut(t){ return t<0.5?2*t*t:-1+(4-2*t)*t; }
+function easeOut(t){ return 1-Math.pow(1-t,3); }
+
+/* ============================================================
+   DRAWING
+   ============================================================ */
+const canvas=document.getElementById('sim');
+const ctx=canvas.getContext('2d');
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+
+  // BG
+  ctx.fillStyle='#000000';
+  ctx.fillRect(0,0,W,H);
+  drawGrid();
+
+  // Water fills (behind beaker walls)
+  drawLargeWater();
+  drawSmallWater();
+
+  // Object inside beaker (before walls drawn on top)
+  const drawKey = st.cur || st.removingKey;
+  if(drawKey && st.phase!=='idle'){
+    drawObjectInWater(drawKey);
+  }
+
+  // Beaker outlines (drawn on top of object to give "inside" illusion)
+  drawLargeBeakerOutline();
+  drawSmallBeakerOutline();
+
+  // Overflow stream
+  if(st.ofT>0.05) drawOverflow();
+
+  // Force arrows (steady only)
+  if(st.cur && st.phase==='steady') drawForces(st.cur);
+
+  // Scales
+  drawScale(SC1.cx,SC1.platY,SC1.platW,SC1.bodyH,st.scale1,'1');
+  drawScale(SC2.cx,SC2.platY,SC2.platW,SC2.bodyH,st.scale2,'2');
+
+  // Labels
+  drawBeakerLabels();
+}
+
+/* ── Grid ── */
+function drawGrid(){
+  ctx.save();
+  ctx.strokeStyle='#001122'; ctx.lineWidth=0.5;
+  for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  ctx.restore();
+}
+
+/* ── Large beaker water fill ── */
+function drawLargeWater(){
+  ctx.save();
+  const wTop=LB.ovY+1, wH=LB.bot-8-wTop;
+  const wGrad=ctx.createLinearGradient(LB.l,wTop,LB.r,LB.bot);
+  wGrad.addColorStop(0,'rgba(0,80,200,0.75)');
+  wGrad.addColorStop(.5,'rgba(0,100,220,0.65)');
+  wGrad.addColorStop(1,'rgba(0,50,150,0.85)');
+  ctx.fillStyle=wGrad;
+  ctx.fillRect(LB.l+3,wTop,LB.w-6,wH);
+
+  // surface wave
+  ctx.strokeStyle='rgba(80,180,255,0.45)';
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  for(let x=LB.l+3;x<=LB.r-3;x+=2){
+    const wx=(x-LB.l)/LB.w;
+    const wy=Math.sin(wx*4+st.waveT)*2.5;
+    x===LB.l+3?ctx.moveTo(x,wTop+wy):ctx.lineTo(x,wTop+wy);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* ── Small beaker water fill ── */
+function drawSmallWater(){
+  if(st.ofT<=0) return;
+  ctx.save();
+  const maxMl=1200;
+  const overflowMl=(st.cur||st.removingKey)?OBJECTS[st.cur||st.removingKey].displaces:0;
+  const fillRatio=Math.min((overflowMl/maxMl)*st.ofT,0.98);
+  const totalH=SB.bot-8-SB.top;
+  const wH=totalH*fillRatio;
+  const wTop=SB.bot-8-wH;
+
+  const wGrad=ctx.createLinearGradient(SB.l,wTop,SB.r,SB.bot);
+  wGrad.addColorStop(0,'rgba(0,130,200,0.70)');
+  wGrad.addColorStop(1,'rgba(0,70,160,0.85)');
+  ctx.fillStyle=wGrad;
+  ctx.fillRect(SB.l+3,wTop,SB.w-6,wH);
+
+  ctx.strokeStyle='rgba(80,200,255,0.4)';
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  for(let x=SB.l+3;x<=SB.r-3;x+=2){
+    const wx=(x-SB.l)/SB.w;
+    const wy=Math.sin(wx*5+st.waveT*1.4)*1.5;
+    x===SB.l+3?ctx.moveTo(x,wTop+wy):ctx.lineTo(x,wTop+wy);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* ── Large beaker outline & graduations ── */
+function drawLargeBeakerOutline(){
+  ctx.save();
+  const {l,r,top,bot,ovY,spoutR}=LB;
+
+  // Graduation marks (left side)
+  ctx.font='10px Share Tech Mono,monospace';
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  const totalH=bot-top-8;
+  for(let ml=0;ml<=3000;ml+=500){
+    const gy=bot-8-(ml/3000)*totalH;
+    ctx.strokeStyle=ml%1000===0?'#005588':'#002244';
+    ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(l,gy); ctx.lineTo(l+(ml%1000===0?14:8),gy); ctx.stroke();
+    if(ml%1000===0&&ml>0){
+      ctx.fillStyle='#0077AA';
+      ctx.fillText(ml+' mL',l-5,gy);
+    }
+  }
+
+  // Overflow level dashed line
+  ctx.strokeStyle='rgba(0,220,255,0.5)'; ctx.lineWidth=1;
+  ctx.setLineDash([5,4]);
+  ctx.beginPath(); ctx.moveTo(l,ovY+6); ctx.lineTo(r,ovY+6); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Beaker walls
+  ctx.lineWidth=2.5;
+  ctx.strokeStyle='#00AAFF'; ctx.shadowColor='#00AAFF'; ctx.shadowBlur=10;
+
+  // Left wall
+  ctx.beginPath(); ctx.moveTo(l,top); ctx.lineTo(l,bot); ctx.stroke();
+  // Right wall (with gap for spout)
+  ctx.beginPath(); ctx.moveTo(r,top); ctx.lineTo(r,ovY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(r,ovY+14); ctx.lineTo(r,bot); ctx.stroke();
+  // Bottom
+  ctx.beginPath(); ctx.moveTo(l,bot); ctx.lineTo(r,bot); ctx.stroke();
+  // Top rim
+  ctx.beginPath(); ctx.moveTo(l,top); ctx.lineTo(r,top); ctx.stroke();
+
+  // Overflow spout channel
+  ctx.strokeStyle='#00DDFF'; ctx.shadowColor='#00DDFF'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(r,ovY); ctx.lineTo(spoutR,ovY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(r,ovY+14); ctx.lineTo(spoutR,ovY+14); ctx.stroke();
+  // spout tip
+  ctx.beginPath();
+  ctx.moveTo(spoutR,ovY);
+  ctx.lineTo(spoutR+10,ovY+7);
+  ctx.lineTo(spoutR,ovY+14);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/* ── Small beaker outline & graduations ── */
+function drawSmallBeakerOutline(){
+  ctx.save();
+  const {l,r,top,bot}=SB;
+
+  // Graduation marks (right side)
+  ctx.font='9px Share Tech Mono,monospace';
+  ctx.textAlign='left'; ctx.textBaseline='middle';
+  const totalH=bot-8-top;
+  for(let ml=0;ml<=1200;ml+=200){
+    const gy=bot-8-(ml/1200)*totalH;
+    ctx.strokeStyle=ml%400===0?'#005544':'#002233';
+    ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(r,gy); ctx.lineTo(r-(ml%400===0?11:7),gy); ctx.stroke();
+    if(ml%400===0&&ml>0){
+      ctx.fillStyle='#00AA88';
+      ctx.fillText(ml+' mL',r+5,gy);
+    }
+  }
+
+  // Walls
+  ctx.lineWidth=2.5;
+  ctx.strokeStyle='#00FFAA'; ctx.shadowColor='#00FFAA'; ctx.shadowBlur=10;
+  ctx.beginPath();
+  ctx.moveTo(l,top); ctx.lineTo(l,bot);
+  ctx.lineTo(r,bot); ctx.lineTo(r,top);
+  ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(l,top); ctx.lineTo(r,top); ctx.stroke();
+
+  ctx.restore();
+}
+
+/* ── Object drawing ── */
+function drawObjectInWater(key){
+  const obj=OBJECTS[key];
+  const sz=OBJ_SIZE[key];
+  const cx=LB.cx;
+  const oy=st.objY;
+  const ox=cx-sz.w/2;
+
+  // Clip to inner beaker area so object doesn't spill outside walls
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(LB.l+3,LB.top,LB.w-6,LB.bot-LB.top);
+  ctx.clip();
+
+  ctx.shadowColor=obj.glow; ctx.shadowBlur=18;
+
+  if(key==='tahta'){
+    // Wooden plank
+    const g=ctx.createLinearGradient(ox,oy,ox,oy+sz.h);
+    g.addColorStop(0,'#DD9944'); g.addColorStop(.35,'#CC7733');
+    g.addColorStop(.7,'#AA5522'); g.addColorStop(1,'#884411');
+    ctx.fillStyle=g;
+    ctx.fillRect(ox,oy,sz.w,sz.h);
+    // grain
+    ctx.shadowBlur=0;
+    ctx.strokeStyle='rgba(100,40,10,0.4)'; ctx.lineWidth=1;
+    for(let i=0;i<5;i++){
+      const gx=ox+14+i*19;
+      ctx.beginPath(); ctx.moveTo(gx,oy+4); ctx.lineTo(gx+4,oy+sz.h-4); ctx.stroke();
+    }
+    // border
+    ctx.shadowColor=obj.glow; ctx.shadowBlur=12;
+    ctx.strokeStyle=obj.glow; ctx.lineWidth=2;
+    ctx.strokeRect(ox,oy,sz.w,sz.h);
+    ctx.shadowBlur=0;
+    ctx.fillStyle='#FFE8CC'; ctx.font='bold 11px Orbitron,monospace';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('TAHTA',cx,oy+sz.h/2);
+
+  } else if(key==='jole'){
+    // Jelly sphere
+    const r=sz.w/2;
+    const cy2=oy+sz.h/2;
+    // Oscillate slightly when neutral
+    const wobble= st.phase==='steady'? Math.sin(st.waveT*2.5)*3 : 0;
+    const g=ctx.createRadialGradient(cx-r*.3,cy2-r*.3,r*.15,cx,cy2+wobble,r);
+    g.addColorStop(0,'rgba(120,255,200,0.95)');
+    g.addColorStop(.4,'rgba(0,200,120,0.80)');
+    g.addColorStop(1,'rgba(0,80,50,0.60)');
+    ctx.fillStyle=g;
+    ctx.beginPath(); ctx.arc(cx,cy2+wobble,r,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle=obj.glow; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(cx,cy2+wobble,r,0,Math.PI*2); ctx.stroke();
+    ctx.shadowBlur=0;
+    ctx.fillStyle='#CCFFEE'; ctx.font='bold 10px Orbitron,monospace';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('JÖLE',cx,cy2+wobble);
+
+  } else if(key==='demir'){
+    // Iron cube with metallic look
+    const g=ctx.createLinearGradient(ox,oy,ox+sz.w,oy+sz.h);
+    g.addColorStop(0,'#CCCCDD'); g.addColorStop(.25,'#9999AA');
+    g.addColorStop(.7,'#555566'); g.addColorStop(1,'#333344');
+    ctx.fillStyle=g; ctx.fillRect(ox,oy,sz.w,sz.h);
+    // highlight strip
+    ctx.fillStyle='rgba(220,220,255,0.25)';
+    ctx.fillRect(ox+3,oy+3,sz.w-6,8);
+    // bolts
+    ctx.shadowBlur=0; ctx.fillStyle='#AAAACC';
+    [[ox+8,oy+8],[ox+sz.w-8,oy+8],[ox+8,oy+sz.h-8],[ox+sz.w-8,oy+sz.h-8]].forEach(([bx,by])=>{
+      ctx.beginPath(); ctx.arc(bx,by,3.5,0,Math.PI*2); ctx.fill();
+    });
+    ctx.shadowColor=obj.glow; ctx.shadowBlur=14;
+    ctx.strokeStyle=obj.glow; ctx.lineWidth=2;
+    ctx.strokeRect(ox,oy,sz.w,sz.h);
+    ctx.shadowBlur=0;
+    ctx.fillStyle='#DDEEFF'; ctx.font='bold 11px Orbitron,monospace';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('DEMİR',cx,oy+sz.h/2);
+  }
+
+  ctx.restore();
+}
+
+/* ── Force arrows ── */
+function drawForces(key){
+  const obj=OBJECTS[key];
+  const sz=OBJ_SIZE[key];
+  const cx=LB.cx;
+  const oy=st.objY;
+  const pulse=0.75+0.25*Math.sin(st.waveT*2.5);
+
+  ctx.save();
+  ctx.globalAlpha=pulse;
+
+  // ── F_k (upward, cyan) ──
+  const fkLen=12+obj.Fk*6;       // proportional to force
+  const fkX=cx+sz.w/2+22;
+  const fkBase=oy;
+  const fkTip=fkBase-fkLen;
+  arrow(fkX,fkBase,fkX,fkTip,'#00FFCC',3,11);
+  ctx.fillStyle='#00FFCC'; ctx.shadowColor='#00FFCC'; ctx.shadowBlur=10;
+  ctx.font='bold 12px Share Tech Mono,monospace';
+  ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.fillText('Fₖ = '+obj.Fk+' N',fkX+14,fkTip+8);
+
+  // ── W (downward, orange-red) ──
+  const wLen=12+obj.weight*6;     // proportional
+  const wX=cx-sz.w/2-22;
+  const wBase=oy+sz.h;
+  const wTip=wBase+wLen;
+  arrow(wX,wBase,wX,wTip,'#FF4400',3,11);
+  ctx.fillStyle='#FF6633'; ctx.shadowColor='#FF6633'; ctx.shadowBlur=10;
+  ctx.font='bold 12px Share Tech Mono,monospace';
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  ctx.fillText('W = '+obj.weight+' N',wX-14,wTip-8);
+
+  ctx.globalAlpha=1;
+
+  // ── Behaviour label ──
+  ctx.shadowBlur=0;
+  if(obj.behavior==='float'){
+    neonLabel('YÜZER ↑', cx, oy-22, '#FFFF00');
+  } else if(obj.behavior==='neutral'){
+    neonLabel('⚖ ASKIDA', cx, oy-22, '#00FFFF');
+  } else {
+    neonLabel('BATAR ↓', cx, oy-22, '#FF88FF');
+    // apparent weight annotation at bottom contact
+    ctx.fillStyle='rgba(200,150,255,0.85)';
+    ctx.font='10px Share Tech Mono,monospace';
+    ctx.textAlign='center'; ctx.textBaseline='top';
+    ctx.shadowColor='#CC88FF'; ctx.shadowBlur=6;
+    ctx.fillText('Görünür Ağırlık = '+obj.scale1+' N',cx,LB.bot+4);
+  }
+
+  // ── Archimedes equation ──
+  ctx.save();
+  ctx.shadowBlur=0;
+  ctx.fillStyle='rgba(0,0,0,0.6)';
+  const eqX=30, eqY=LB.bot+50;
+  ctx.fillRect(eqX,eqY,W-eqX*2,36);
+  ctx.strokeStyle='#334455'; ctx.lineWidth=1;
+  ctx.strokeRect(eqX,eqY,W-eqX*2,36);
+  ctx.fillStyle='#88CCFF'; ctx.font='11px Share Tech Mono,monospace';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  const disVol=(obj.displaces/1000000).toFixed(6);
+  ctx.fillText(
+    'Fₖ = ρ_su × g × V_batık = 1000 × 10 × '+disVol+' m³ = '+obj.Fk+' N',
+    W/2, eqY+18
+  );
+  ctx.restore();
+
+  ctx.restore();
+}
+
+function neonLabel(txt,x,y,color){
+  ctx.save();
+  ctx.fillStyle=color; ctx.shadowColor=color; ctx.shadowBlur=12;
+  ctx.font='bold 12px Orbitron,monospace';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(txt,x,y);
+  ctx.restore();
+}
+
+function arrow(x1,y1,x2,y2,color,lw,hs){
+  ctx.save();
+  ctx.strokeStyle=color; ctx.fillStyle=color;
+  ctx.shadowColor=color; ctx.shadowBlur=14; ctx.lineWidth=lw;
+  const ang=Math.atan2(y2-y1,x2-x1);
+  ctx.beginPath();
+  ctx.moveTo(x1,y1);
+  ctx.lineTo(x2-Math.cos(ang)*hs,y2-Math.sin(ang)*hs);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-hs*Math.cos(ang-Math.PI/6),y2-hs*Math.sin(ang-Math.PI/6));
+  ctx.lineTo(x2-hs*Math.cos(ang+Math.PI/6),y2-hs*Math.sin(ang+Math.PI/6));
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+/* ── Overflow stream ── */
+function drawOverflow(){
+  ctx.save();
+  const sx=LB.spoutR+12, sy=LB.ovY+12;
+  const ex=SB.cx,       ey=SB.top+8;
+  ctx.strokeStyle='rgba(0,140,255,0.7)'; ctx.lineWidth=3.5;
+  ctx.shadowColor='#0099FF'; ctx.shadowBlur=8;
+  ctx.setLineDash([8,6]);
+  ctx.lineDashOffset=-st.waveT*18;
+  ctx.beginPath();
+  ctx.moveTo(sx,sy);
+  ctx.bezierCurveTo(sx+55,sy+40,ex-40,ey-20,ex,ey);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+/* ── Scale ── */
+function drawScale(cx,platY,platW,bodyH,reading,num){
+  ctx.save();
+  const on=reading>0.01;
+  const bColor=on?'#00FF44':'#004422';
+  const glow=on?12:3;
+  const platH=8;
+  const bodyW=platW*.68;
+  const bodyY=platY+platH;
+
+  // Platform
+  ctx.fillStyle='#001122';
+  ctx.strokeStyle=bColor; ctx.lineWidth=2; ctx.shadowColor=bColor; ctx.shadowBlur=glow;
+  ctx.fillRect(cx-platW/2,platY,platW,platH);
+  ctx.strokeRect(cx-platW/2,platY,platW,platH);
+
+  // Body
+  ctx.fillStyle='#000D1A';
+  ctx.fillRect(cx-bodyW/2,bodyY,bodyW,bodyH);
+  ctx.strokeRect(cx-bodyW/2,bodyY,bodyW,bodyH);
+
+  // Screen
+  const dW=bodyW-16, dH=bodyH-18;
+  const dX=cx-dW/2, dY=bodyY+9;
+  ctx.fillStyle='#000800'; ctx.shadowBlur=0;
+  ctx.fillRect(dX,dY,dW,dH);
+
+  // Reading
+  ctx.fillStyle=on?'#00FF44':'#003300';
+  ctx.shadowColor=on?'#00FF44':'#001100'; ctx.shadowBlur=on?10:0;
+  ctx.font=`bold ${Math.min(15,Math.floor(dW*.22))}px 'Share Tech Mono',monospace`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(reading.toFixed(2)+' N',cx,dY+dH/2);
+
+  // Label
+  ctx.shadowBlur=0; ctx.fillStyle='#334455';
+  ctx.font='9px Orbitron,monospace'; ctx.textBaseline='alphabetic';
+  ctx.fillText('TERАZİ '+num,cx,bodyY+bodyH+13);
+
+  ctx.restore();
+}
+
+/* ── Beaker labels ── */
+function drawBeakerLabels(){
+  ctx.save();
+  ctx.font='11px Orbitron,monospace'; ctx.textAlign='center';
+
+  ctx.fillStyle='#0099CC'; ctx.shadowColor='#0099CC'; ctx.shadowBlur=7;
+  ctx.fillText('TAŞIRMA KABI',LB.cx,LB.top-10);
+
+  ctx.fillStyle='#00BBAA'; ctx.shadowColor='#00BBAA';
+  ctx.fillText('TAŞMA KABI',SB.cx,SB.top-12);
+
+  if(st.ofT>0.08){
+    const alpha=0.5+0.5*Math.sin(st.waveT*3);
+    ctx.fillStyle=`rgba(0,170,255,${alpha})`;
+    ctx.shadowBlur=5;
+    ctx.font='9px Share Tech Mono,monospace';
+    ctx.fillText('←  taşan su  →',(LB.spoutR+SB.l)/2,LB.ovY-8);
+  }
+
+  ctx.restore();
+}
+
+/* ============================================================
+   START
+   ============================================================ */
+requestAnimationFrame(loop);
+refreshUI();
+</script>
+</body>
+</html>
